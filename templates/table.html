@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Customer Requirement Portal</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f4f7f6; padding: 20px; }
+        .container { background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); padding: 20px; }
+        .header {
+            background: #4e73df; color: white; padding: 15px;
+            border-radius: 8px 8px 0 0; margin: -20px -20px 20px -20px;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .header h1 { margin: 0; }
+        .user-info { display: flex; align-items: center; gap: 15px; }
+        .user-badge { background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 20px; font-size: 14px; }
+        .btn-logout { background: #e74a3b; color: white; border: none; padding: 8px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; }
+        .btn-logout:hover { background: #c9302c; }
+
+        .top-bar {
+            display: flex; gap: 10px; align-items: center;
+            margin-bottom: 20px; background: #eee;
+            padding: 12px 15px; border-radius: 5px; flex-wrap: wrap;
+        }
+        select, input, button { padding: 9px 12px; border-radius: 4px; border: 1px solid #ddd; font-size: 13px; }
+
+        .btn-add         { background: #1cc88a; color: white; border: none; cursor: pointer; }
+        .btn-add:hover   { background: #17a673; }
+        .btn-new-cust         { background: #6f42c1; color: white; border: none; cursor: pointer; }
+        .btn-new-cust:hover   { background: #5a329a; }
+        .btn-column       { background: #36b9cc; color: white; border: none; cursor: pointer; }
+        .btn-column:hover { background: #2c9faf; }
+        .btn-delete-col       { background: #e74a3b; color: white; border: none; cursor: pointer; }
+        .btn-delete-col:hover { background: #c9302c; }
+        .btn-export       { background: #4e73df; color: white; border: none; cursor: pointer; }
+        .btn-export:hover { background: #3a5fbf; }
+        .btn-import-xl       { background: #f6c23e; color: #333; border: none; cursor: pointer; font-weight: 600; }
+        .btn-import-xl:hover { background: #dba520; }
+
+        .btn-edit      { background: #f6c23e; color: white; border: none; cursor: pointer; display: inline-block; margin-right: 4px; padding: 5px 10px; border-radius: 3px; }
+        .btn-save      { background: #4e73df; color: white; border: none; cursor: pointer; display: none; margin-right: 4px; padding: 5px 10px; border-radius: 3px; }
+        .btn-delete    { background: #e74a3b; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; margin-right: 4px; }
+        .btn-duplicate { background: #858796; color: white; border: none; padding: 5px 10px; cursor: pointer; border-radius: 3px; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
+        th, td { border: 1px solid #e3e6f0; padding: 8px; text-align: left; vertical-align: top; }
+        th { background: #f8f9fc; position: sticky; top: 0; z-index: 2; }
+        tr:hover { background-color: #f1f3f9; cursor: pointer; }
+        .editing { background-color: #fff9e6 !important; border: 2px solid #f6c23e; }
+        .history-cell { white-space: pre-wrap; font-size: 10px; color: #555; max-width: 250px; max-height: 80px; overflow-y: auto; border: 1px solid #eee; padding: 4px; }
+        .hidden { display: none; }
+
+        /* Modal shared styles */
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); }
+        .modal-content { background: white; margin: 3% auto; padding: 25px; width: 640px; border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); max-height: 88vh; overflow-y: auto; }
+        .modal-content h3 { margin-top: 0; color: #4e73df; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .form-group { margin-bottom: 10px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; font-size: 13px; }
+        .form-group input, .form-group select { width: 90%; }
+        .form-group.full-width { grid-column: 1 / -1; }
+        .modal-footer { text-align: right; margin-top: 20px; border-top: 1px solid #eee; padding-top: 15px; display: flex; justify-content: flex-end; gap: 8px; }
+
+        .table-wrapper { overflow-x: auto; max-height: 70vh; }
+
+        /* Import */
+        .import-drop-area { border: 2px dashed #4e73df; border-radius: 8px; padding: 30px; text-align: center; cursor: pointer; transition: background 0.2s; margin-bottom: 15px; }
+        .import-drop-area:hover, .import-drop-area.drag-over { background: #eef2ff; }
+        .import-drop-area input[type=file] { display: none; }
+        .import-status { padding: 10px; border-radius: 4px; margin-top: 10px; font-size: 13px; display: none; }
+        .import-status.success { background: #d4edda; color: #155724; }
+        .import-status.error   { background: #f8d7da; color: #721c24; }
+
+        /* New Customer modal */
+        .new-customer-modal .modal-content { width: 1100px; max-width: 98%; }
+        #nc-rows-container { margin-top: 12px; max-height: 420px; overflow-y: auto; overflow-x: auto; }
+        .nc-row {
+            display: grid;
+            grid-template-columns: 55px 160px 140px 130px 130px 115px 135px 130px 32px;
+            gap: 6px;
+            align-items: center;
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+            min-width: 1050px;
+        }
+        .nc-row:first-child { border-top: 1px solid #e3e6f0; }
+        .nc-row input { width: 100%; box-sizing: border-box; padding: 5px 7px; font-size: 11px; }
+        .nc-row-header {
+            display: grid;
+            grid-template-columns: 55px 160px 140px 130px 130px 115px 135px 130px 32px;
+            gap: 6px;
+            font-weight: bold; font-size: 10px; color: #666;
+            padding: 4px 0; background: #f8f9fc;
+            border-bottom: 2px solid #e3e6f0;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            min-width: 1050px;
+        }
+        .btn-rm-row {
+            background: #e74a3b; color: white; border: none; border-radius: 3px;
+            width: 28px; height: 28px; cursor: pointer; font-size: 14px; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .btn-rm-row:hover { background: #c9302c; }
+        .btn-add-row-inline {
+            background: #1cc88a; color: white; border: none; border-radius: 4px;
+            padding: 6px 14px; cursor: pointer; font-size: 12px; margin-top: 10px;
+        }
+        .btn-add-row-inline:hover { background: #17a673; }
+        .nc-status { padding: 8px 12px; border-radius: 4px; font-size: 13px; display: none; margin-top: 10px; }
+        .nc-status.success { background: #d4edda; color: #155724; }
+        .nc-status.error   { background: #f8d7da; color: #721c24; }
+
+        /* "New Customer" option styling in dropdown */
+        #customerSelect option.new-customer-opt { color: #6f42c1; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>🏦 Customer Requirement Portal</h1>
+        <div class="user-info">
+            <div class="user-badge"><span id="userDisplay">👤 Loading...</span></div>
+            <button class="btn-logout" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="top-bar">
+        <label><strong>Customer:</strong></label>
+        <select id="customerSelect" onchange="handleCustomerChange()">
+            <option value="">-- Select Customer --</option>
+            <!-- populated by JS; "New Customer" option is appended last -->
+        </select>
+        <button class="btn-add"        onclick="showAddModal()">+ Add Row</button>
+        <button class="btn-column"     onclick="showColumnModal()">+ Add Column</button>
+        <button class="btn-delete-col" onclick="showDeleteColumnModal()">🗑️ Delete Column</button>
+        <button class="btn-import-xl"  onclick="showImportModal()">📥 Import Excel</button>
+        <button class="btn-export"     onclick="exportExcel()">📤 Export Excel</button>
+        <input type="text" id="searchInput" placeholder="Search..." oninput="filterTable()" style="flex:1; min-width:180px;">
+    </div>
+
+    <div id="tableContainer" class="hidden">
+        <div class="table-wrapper">
+            <table id="dataTable">
+                <thead id="tableHead"></thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    <div id="welcomeMsg" style="text-align:center; padding:50px; color:#888;">
+        <h3>Select a Customer to begin.</h3>
+    </div>
+</div>
+
+<!-- ===== Add/Edit Row Modal ===== -->
+<div id="addModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">Add New HMDA Record</h3>
+        <div class="form-grid">
+            <div class="form-group full-width">
+                <label>Customer Name</label>
+                <input type="text" id="form_customer_name" readonly>
+            </div>
+            <div class="form-group">
+                <label>Data Field Number</label>
+                <input type="text" id="form_data_field_number">
+            </div>
+            <div class="form-group">
+                <label>Field Label</label>
+                <input type="text" id="form_field_label">
+            </div>
+            <div class="form-group">
+                <label>Encapture Extraction Field Code</label>
+                <input type="text" id="form_encapture_extraction_field_code">
+            </div>
+            <div class="form-group">
+                <label>Loan Originated</label>
+                <select id="form_loan_originated" onchange="handleModalOther(this,'form_loan_originated_other')">
+                    <option value="">-- Select --</option>
+                    <option>(do not include in comparison)</option>
+                    <option>&lt;blank&gt;</option>
+                    <option>Additional Information Letter</option>
+                    <option>Adverse Action</option>
+                    <option>Application</option>
+                    <option>Application / Counter-Offer Letter</option>
+                    <option>Application (application date)</option>
+                    <option>Appraisal/AVM</option>
+                    <option>Appraisal/AVM (if no document report Constant Value: "N/A")</option>
+                    <option>Boarding Data</option>
+                    <option>Closing Disclosure</option>
+                    <option>Constant Value: "Conventional"</option>
+                    <option>Constant Value: "Exempt"</option>
+                    <option>Constant Value: "N/A"</option>
+                    <option>Constant Value: "Not applicable"</option>
+                    <option>Constant Value: "Preapproval was not requested"</option>
+                    <option>Credit Memo</option>
+                    <option>If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.</option>
+                    <option>Non-Originated Source Document</option>
+                    <option>Note</option>
+                    <option>Notice of Action Taken</option>
+                    <option>TBD - Customer Researching</option>
+                    <option value="__other__">✏️ Other (type manually)</option>
+                </select>
+                <input type="text" id="form_loan_originated_other" placeholder="Enter custom value…" style="display:none;margin-top:5px;width:90%;background:#fffbef;border:1px dashed #f6c23e;">
+            </div>
+            <div class="form-group">
+                <label>Denied</label>
+                <select id="form_denied" onchange="handleModalOther(this,'form_denied_other')">
+                    <option value="">-- Select --</option>
+                    <option>(do not include in comparison)</option>
+                    <option>&lt;blank&gt;</option>
+                    <option>Additional Information Letter</option>
+                    <option>Adverse Action</option>
+                    <option>Application</option>
+                    <option>Application / Counter-Offer Letter</option>
+                    <option>Application (application date)</option>
+                    <option>Appraisal/AVM</option>
+                    <option>Appraisal/AVM (if no document report Constant Value: "N/A")</option>
+                    <option>Boarding Data</option>
+                    <option>Closing Disclosure</option>
+                    <option>Constant Value: "Conventional"</option>
+                    <option>Constant Value: "Exempt"</option>
+                    <option>Constant Value: "N/A"</option>
+                    <option>Constant Value: "Not applicable"</option>
+                    <option>Constant Value: "Preapproval was not requested"</option>
+                    <option>Credit Memo</option>
+                    <option>If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.</option>
+                    <option>Non-Originated Source Document</option>
+                    <option>Note</option>
+                    <option>Notice of Action Taken</option>
+                    <option>TBD - Customer Researching</option>
+                    <option value="__other__">✏️ Other (type manually)</option>
+                </select>
+                <input type="text" id="form_denied_other" placeholder="Enter custom value…" style="display:none;margin-top:5px;width:90%;background:#fffbef;border:1px dashed #f6c23e;">
+            </div>
+            <div class="form-group">
+                <label>Withdrawn</label>
+                <select id="form_withdrawn" onchange="handleModalOther(this,'form_withdrawn_other')">
+                    <option value="">-- Select --</option>
+                    <option>(do not include in comparison)</option>
+                    <option>&lt;blank&gt;</option>
+                    <option>Additional Information Letter</option>
+                    <option>Adverse Action</option>
+                    <option>Application</option>
+                    <option>Application / Counter-Offer Letter</option>
+                    <option>Application (application date)</option>
+                    <option>Appraisal/AVM</option>
+                    <option>Appraisal/AVM (if no document report Constant Value: "N/A")</option>
+                    <option>Boarding Data</option>
+                    <option>Closing Disclosure</option>
+                    <option>Constant Value: "Conventional"</option>
+                    <option>Constant Value: "Exempt"</option>
+                    <option>Constant Value: "N/A"</option>
+                    <option>Constant Value: "Not applicable"</option>
+                    <option>Constant Value: "Preapproval was not requested"</option>
+                    <option>Credit Memo</option>
+                    <option>If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.</option>
+                    <option>Non-Originated Source Document</option>
+                    <option>Note</option>
+                    <option>Notice of Action Taken</option>
+                    <option>TBD - Customer Researching</option>
+                    <option value="__other__">✏️ Other (type manually)</option>
+                </select>
+                <input type="text" id="form_withdrawn_other" placeholder="Enter custom value…" style="display:none;margin-top:5px;width:90%;background:#fffbef;border:1px dashed #f6c23e;">
+            </div>
+            <div class="form-group">
+                <label>File Closed for Incompleteness</label>
+                <select id="form_file_closed_for_incompleteness" onchange="handleModalOther(this,'form_file_closed_other')">
+                    <option value="">-- Select --</option>
+                    <option>(do not include in comparison)</option>
+                    <option>&lt;blank&gt;</option>
+                    <option>Additional Information Letter</option>
+                    <option>Adverse Action</option>
+                    <option>Application</option>
+                    <option>Application / Counter-Offer Letter</option>
+                    <option>Application (application date)</option>
+                    <option>Appraisal/AVM</option>
+                    <option>Appraisal/AVM (if no document report Constant Value: "N/A")</option>
+                    <option>Boarding Data</option>
+                    <option>Closing Disclosure</option>
+                    <option>Constant Value: "Conventional"</option>
+                    <option>Constant Value: "Exempt"</option>
+                    <option>Constant Value: "N/A"</option>
+                    <option>Constant Value: "Not applicable"</option>
+                    <option>Constant Value: "Preapproval was not requested"</option>
+                    <option>Credit Memo</option>
+                    <option>If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.</option>
+                    <option>Non-Originated Source Document</option>
+                    <option>Note</option>
+                    <option>Notice of Action Taken</option>
+                    <option>TBD - Customer Researching</option>
+                    <option value="__other__">✏️ Other (type manually)</option>
+                </select>
+                <input type="text" id="form_file_closed_other" placeholder="Enter custom value…" style="display:none;margin-top:5px;width:90%;background:#fffbef;border:1px dashed #f6c23e;">
+            </div>
+            <div class="form-group">
+                <label>Approved not Accepted</label>
+                <select id="form_approved_not_accepted" onchange="handleModalOther(this,'form_approved_other')">
+                    <option value="">-- Select --</option>
+                    <option>(do not include in comparison)</option>
+                    <option>&lt;blank&gt;</option>
+                    <option>Additional Information Letter</option>
+                    <option>Adverse Action</option>
+                    <option>Application</option>
+                    <option>Application / Counter-Offer Letter</option>
+                    <option>Application (application date)</option>
+                    <option>Appraisal/AVM</option>
+                    <option>Appraisal/AVM (if no document report Constant Value: "N/A")</option>
+                    <option>Boarding Data</option>
+                    <option>Closing Disclosure</option>
+                    <option>Constant Value: "Conventional"</option>
+                    <option>Constant Value: "Exempt"</option>
+                    <option>Constant Value: "N/A"</option>
+                    <option>Constant Value: "Not applicable"</option>
+                    <option>Constant Value: "Preapproval was not requested"</option>
+                    <option>Credit Memo</option>
+                    <option>If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.</option>
+                    <option>Non-Originated Source Document</option>
+                    <option>Note</option>
+                    <option>Notice of Action Taken</option>
+                    <option>TBD - Customer Researching</option>
+                    <option value="__other__">✏️ Other (type manually)</option>
+                </select>
+                <input type="text" id="form_approved_other" placeholder="Enter custom value…" style="display:none;margin-top:5px;width:90%;background:#fffbef;border:1px dashed #f6c23e;">
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-delete-col" onclick="closeAddModal()">Cancel</button>
+            <button class="btn-add" onclick="submitAddRow()">Add Row</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Add Column Modal ===== -->
+<div id="columnModal" class="modal">
+    <div class="modal-content">
+        <h3>Add New Column</h3>
+        <div class="form-group">
+            <label>Column Name</label>
+            <input type="text" id="newColumnName" placeholder="e.g., new_field">
+        </div>
+        <div class="form-group">
+            <label>Column Type</label>
+            <select id="newColumnType">
+                <option value="TEXT">TEXT</option>
+                <option value="INTEGER">INTEGER</option>
+                <option value="REAL">REAL</option>
+                <option value="DATE">DATE</option>
+            </select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-delete-col" onclick="closeColumnModal()">Cancel</button>
+            <button class="btn-add" onclick="submitAddColumn()">Add Column</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Delete Column Modal ===== -->
+<div id="deleteColumnModal" class="modal">
+    <div class="modal-content">
+        <h3>Delete Column</h3>
+        <div class="form-group">
+            <label>Select Column to Delete</label>
+            <select id="deleteColumnSelect"></select>
+        </div>
+        <div class="modal-footer">
+            <button class="btn-column" onclick="closeDeleteColumnModal()">Cancel</button>
+            <button class="btn-delete-col" onclick="submitDeleteColumn()">Delete Column</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Import Excel Modal ===== -->
+<div id="importModal" class="modal">
+    <div class="modal-content">
+        <h3>Import Excel Data</h3>
+        <div class="form-group">
+            <label>Target Customer</label>
+            <select id="import_customer_name"></select>
+        </div>
+        <div id="dropArea" class="import-drop-area" onclick="document.getElementById('fileInput').click()">
+            <p style="font-size: 16px; margin: 0;"><strong>📄 Click or Drag & Drop your Excel file here</strong></p>
+            <p style="margin: 5px 0 0 0; font-size: 13px; color: #888;">Supported formats: .xlsx, .xls</p>
+            <input type="file" id="fileInput" accept=".xlsx,.xls" onchange="setImportFile(this.files[0])">
+        </div>
+        <div id="selectedFile" style="font-size:13px; color:#333; display:none;"></div>
+        <div id="importStatus" class="import-status"></div>
+        <div class="modal-footer">
+            <button class="btn-delete-col" onclick="closeImportModal()">Cancel</button>
+            <button class="btn-import-xl" id="importSubmitBtn" onclick="submitImport()">Import</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===== New Customer Modal ===== -->
+<div id="newCustomerModal" class="modal new-customer-modal">
+    <div class="modal-content">
+        <h3>Create New Customer</h3>
+        <div class="form-group">
+            <label>Customer Name <span style="color:red;">*</span></label>
+            <input type="text" id="nc_customer_name" placeholder="Enter customer name" style="width: 96%;">
+        </div>
+        <p style="font-size: 12px; color: #666; margin: 10px 0;">
+            Template data loaded from Excel. You can modify or add rows as needed:
+        </p>
+        <div class="nc-row-header">
+            <div>Field #</div>
+            <div>Field Label</div>
+            <div>Field Code</div>
+            <div>Loan Originated</div>
+            <div>Denied</div >
+            <div> Withdrawn	</div >
+            <div>File Closed for Incompleteness	</div >
+            <div>Approved not Accepted</div >
+
+            <div></div>
+        </div>
+        <div id="nc-rows-container"></div>
+        <button class="btn-add-row-inline" onclick="addNewCustomerRow()">+ Add Row</button>
+        <div id="nc-status" class="nc-status"></div>
+        <div class="modal-footer">
+            <button class="btn-delete-col" onclick="closeNewCustomerModal()">Cancel</button>
+            <button class="btn-new-cust" id="ncSubmitBtn" onclick="submitNewCustomer()">Create Customer</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentColumns = [];
+    let originalData = {};
+    let selectedImportFile = null;
+    let templateData = [];
+
+    // ==============================
+    // AUTH
+    // ==============================
+    async function checkAuth() {
+        try {
+            const res = await fetch('/api/check-auth');
+            if (!res.ok) {
+                window.location.href = '/login';
+                return false;
+            }
+            const data = await res.json();
+            const role = data.role || 'User';
+            document.getElementById('userDisplay').textContent = `${data.username} (${role})`;
+            return true;
+        } catch {
+            window.location.href = '/login';
+            return false;
+        }
+    }
+
+    async function logout() {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.href = '/login';
+    }
+
+    // ==============================
+    // CUSTOMERS
+    // ==============================
+    async function fetchCustomers() {
+        try {
+            const res = await fetch('/api/customers');
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const data = await res.json();
+            const sel = document.getElementById('customerSelect');
+            const importSel = document.getElementById('import_customer_name');
+
+            sel.innerHTML = '<option value="">-- Select Customer --</option>';
+            importSel.innerHTML = '<option value="">-- Select Customer --</option>';
+
+            data.customers.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c; opt.textContent = c;
+                sel.appendChild(opt.cloneNode(true));
+                importSel.appendChild(opt);
+            });
+
+            // Add "New Customer" option at the end
+            const newOpt = document.createElement('option');
+            newOpt.value = '__new_customer__';
+            newOpt.textContent = '+ New Customer';
+            newOpt.className = 'new-customer-opt';
+            sel.appendChild(newOpt);
+        } catch (e) {
+            alert('Error loading customers: ' + e.message);
+        }
+    }
+
+    async function handleCustomerChange() {
+        const selectedValue = document.getElementById('customerSelect').value;
+        if (selectedValue === '__new_customer__') {
+            // Show new customer modal
+            console.log('Selected "New Customer" option');
+            showNewCustomerModal();
+            // Reset dropdown
+            document.getElementById('customerSelect').value = '';
+        } else if (selectedValue) {
+            console.log('Selected customer else if:', selectedValue);
+            await loadData();
+        } else {
+            // No customer selected
+            console.log('No customer selected');
+            document.getElementById('tableContainer').classList.add('hidden');
+            document.getElementById('welcomeMsg').style.display = 'block';
+        }
+    }
+
+    // ==============================
+    // NEW CUSTOMER MODAL
+    // ==============================
+    async function showNewCustomerModal() {
+        // Load template data
+        try {
+            const res = await fetch('/api/template-data');
+            if (!res.ok) {
+                alert('Failed to load template data');
+                return;
+            }
+            const result = await res.json();
+            templateData = result.data || [];
+            
+            // Populate rows
+            const container = document.getElementById('nc-rows-container');
+            container.innerHTML = '';
+            
+            templateData.forEach((row, idx) => {
+                addNewCustomerRowWithData(row, idx);
+            });
+            
+            document.getElementById('nc_customer_name').value = '';
+            document.getElementById('nc-status').style.display = 'none';
+            document.getElementById('newCustomerModal').style.display = 'block';
+        } catch (e) {
+            alert('Error loading template: ' + e.message);
+        }
+    }
+
+    function esc(v) { return (v||'').toString().replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+
+    function addNewCustomerRowWithData(data, idx) {
+        const container = document.getElementById('nc-rows-container');
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'nc-row';
+        rowDiv.id = `nc-row-${idx}`;
+        rowDiv.innerHTML = `
+            <input type="text" value="${esc(data.data_field_number)}" data-field="data_field_number" placeholder="Field #">
+            <input type="text" value="${esc(data.field_label)}" data-field="field_label" placeholder="Field Label">
+            <input type="text" value="${esc(data.encapture_extraction_field_code)}" data-field="encapture_extraction_field_code" placeholder="Field Code">
+            <input type="text" value="${esc(data.loan_originated)}" data-field="loan_originated" placeholder="Loan Originated">
+            <input type="text" value="${esc(data.denied)}" data-field="denied" placeholder="Denied">
+            <input type="text" value="${esc(data.withdrawn)}" data-field="withdrawn" placeholder="Withdrawn">
+            <input type="text" value="${esc(data.file_closed_for_incompleteness)}" data-field="file_closed_for_incompleteness" placeholder="File Closed">
+            <input type="text" value="${esc(data.approved_not_accepted)}" data-field="approved_not_accepted" placeholder="Approved Not Accepted">
+            <button type="button" class="btn-rm-row" onclick="removeNewCustomerRow(${idx})">×</button>
+        `;
+        container.appendChild(rowDiv);
+    }
+
+    function addNewCustomerRow() {
+        const container = document.getElementById('nc-rows-container');
+        const idx = container.children.length;
+        const rowDiv = document.createElement('div');
+        rowDiv.className = 'nc-row';
+        rowDiv.id = `nc-row-${idx}`;
+        rowDiv.innerHTML = `
+            <input type="text" value="" data-field="data_field_number" placeholder="Field #">
+            <input type="text" value="" data-field="field_label" placeholder="Field Label">
+            <input type="text" value="" data-field="encapture_extraction_field_code" placeholder="Field Code">
+            <input type="text" value="" data-field="loan_originated" placeholder="Loan Originated">
+            <input type="text" value="" data-field="denied" placeholder="Denied">
+            <input type="text" value="" data-field="withdrawn" placeholder="Withdrawn">
+            <input type="text" value="" data-field="file_closed_for_incompleteness" placeholder="File Closed">
+            <input type="text" value="" data-field="approved_not_accepted" placeholder="Approved Not Accepted">
+            <button type="button" class="btn-rm-row" onclick="removeNewCustomerRow(${idx})">×</button>
+        `;
+        container.appendChild(rowDiv);
+    }
+
+    function removeNewCustomerRow(idx) {
+        const row = document.getElementById(`nc-row-${idx}`);
+        if (row) row.remove();
+    }
+
+    function closeNewCustomerModal() {
+        document.getElementById('newCustomerModal').style.display = 'none';
+    }
+
+    function showNcStatus(msg, type) {
+        const el = document.getElementById('nc-status');
+        el.textContent = msg;
+        el.className = `nc-status ${type}`;
+        el.style.display = 'block';
+    }
+
+    async function submitNewCustomer() {
+        const customerName = document.getElementById('nc_customer_name').value.trim();
+        if (!customerName) {
+            alert('Please enter a customer name');
+            return;
+        }
+
+        // Collect template data from rows
+        const container = document.getElementById('nc-rows-container');
+        const rows = container.querySelectorAll('.nc-row');
+        const templateDataToSend = [];
+
+        rows.forEach(row => {
+            const inputs = row.querySelectorAll('input[data-field]');
+            const getVal = (field) => {
+                const el = row.querySelector(`input[data-field="${field}"]`);
+                return el ? el.value.trim() : '';
+            };
+            const rowData = {
+                data_field_number: getVal('data_field_number'),
+                field_label: getVal('field_label'),
+                encapture_extraction_field_code: getVal('encapture_extraction_field_code'),
+                loan_originated: getVal('loan_originated'),
+                denied: getVal('denied'),
+                withdrawn: getVal('withdrawn'),
+                file_closed_for_incompleteness: getVal('file_closed_for_incompleteness'),
+                approved_not_accepted: getVal('approved_not_accepted')
+            };
+            // Only add non-empty rows
+            if (rowData.data_field_number || rowData.field_label || rowData.encapture_extraction_field_code) {
+                templateDataToSend.push(rowData);
+            }
+        });
+
+        if (templateDataToSend.length === 0) {
+            alert('Please add at least one row of data');
+            return;
+        }
+
+        const btn = document.getElementById('ncSubmitBtn');
+        btn.disabled = true;
+        btn.textContent = 'Creating...';
+
+        try {
+            const res = await fetch('/api/create-customer', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    customer_name: customerName,
+                    template_data: templateDataToSend
+                })
+            });
+
+            if (res.status === 401) {
+                alert('Session expired.');
+                window.location.href = '/login';
+                return;
+            }
+
+            const result = await res.json();
+            
+            if (result.success) {
+                showNcStatus(result.message, 'success');
+                setTimeout(async () => {
+                    closeNewCustomerModal();
+                    await fetchCustomers();
+                    document.getElementById('customerSelect').value = customerName;
+                    await loadData();
+                }, 1500);
+            } else {
+                showNcStatus('Failed: ' + (result.detail || result.message), 'error');
+                btn.disabled = false;
+                btn.textContent = 'Create Customer';
+            }
+        } catch (e) {
+            showNcStatus('Error: ' + e.message, 'error');
+            btn.disabled = false;
+            btn.textContent = 'Create Customer';
+        }
+    }
+
+    // ==============================
+    // DATA TABLE
+    // ==============================
+    async function loadData() {
+        const customerName = document.getElementById('customerSelect').value;
+        if (!customerName || customerName === '__new_customer__') {
+            document.getElementById('tableContainer').classList.add('hidden');
+            document.getElementById('welcomeMsg').style.display = 'block';
+            return;
+        }
+
+        try {
+            const res = await fetch(`/api/data?customer_name=${encodeURIComponent(customerName)}`);
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+
+            currentColumns = result.columns;
+            document.getElementById('form_customer_name').value = customerName;
+            
+            const thead = document.getElementById('tableHead');
+            const tbody = document.getElementById('tableBody');
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            if (!result.data || result.data.length === 0) {
+                document.getElementById('welcomeMsg').innerHTML = '<h3>No data found for this customer. Click "+ Add Row" to start.</h3>';
+                document.getElementById('welcomeMsg').style.display = 'block';
+                document.getElementById('tableContainer').classList.add('hidden');
+                return;
+            }
+
+            document.getElementById('welcomeMsg').style.display = 'none';
+            document.getElementById('tableContainer').classList.remove('hidden');
+
+            const tr = document.createElement('tr');
+            const displayOrder = ['id', 'data_field_number', 'field_label', 'encapture_extraction_field_code',
+                                  'loan_originated', 'denied', 'withdrawn', 'file_closed_for_incompleteness',
+                                  'approved_not_accepted', 'comments', 'change_log', 'record_update_date'];
+            
+            const orderedCols = displayOrder.filter(c => currentColumns.includes(c))
+                                .concat(currentColumns.filter(c => !displayOrder.includes(c)));
+
+            orderedCols.forEach(col => {
+                const th = document.createElement('th');
+                th.textContent = col.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                tr.appendChild(th);
+            });
+            const thActions = document.createElement('th');
+            thActions.textContent = 'Actions';
+            tr.appendChild(thActions);
+            thead.appendChild(tr);
+
+            result.data.forEach(row => {
+                const tr = document.createElement('tr');
+                tr.id = `row-${row.id}`;
+                tr.onclick = () => selectRow(row.id);
+
+                orderedCols.forEach(col => {
+                    const td = document.createElement('td');
+                    const editable = !['id', 'customer_name', 'change_log', 'record_update_date'].includes(col);
+
+                    if (col === 'comments' || col === 'change_log') {
+                        td.className = 'history-cell';
+                        td.id = col === 'comments' ? `comments-${row.id}` : '';
+                        td.textContent = row[col] || '';
+                    } else {
+                        const cellVal = row[col] || '';
+                        td.textContent = cellVal;
+                        if (editable) {
+                            td.className = 'editable';
+                            td.dataset.field = col;
+                            td.dataset.rawValue = cellVal;
+                        }
+                    }
+                    tr.appendChild(td);
+                });
+
+                const tdActions = document.createElement('td');
+                tdActions.innerHTML = `
+                    <button id="edit-btn-${row.id}" class="btn-edit" style="display:inline-block;" onclick="enableEditing(${row.id}, event)">Edit</button>
+                    <button id="save-btn-${row.id}" class="btn-save" onclick="saveRow(${row.id}, event)">Save</button>
+                    <button class="btn-delete" onclick="deleteRow(${row.id}, event)">Delete</button>
+                    <button class="btn-duplicate" onclick="duplicateRow(${row.id}, event)">Duplicate</button>
+                `;
+                tr.appendChild(tdActions);
+                tbody.appendChild(tr);
+            });
+        } catch (e) {
+            alert('Error loading data: ' + e.message);
+        }
+    }
+
+    // ── Helper: show/hide "Other" text input in Add Row modal ─────────────────
+    function handleModalOther(selectEl, otherInputId) {
+        const inp = document.getElementById(otherInputId);
+        if (selectEl.value === '__other__') {
+            inp.style.display = 'block';
+            inp.focus();
+        } else {
+            inp.style.display = 'none';
+            inp.value = '';
+        }
+    }
+
+    function resolveModalVal(selectId, otherId) {
+        const sel = document.getElementById(selectId);
+        if (sel.value === '__other__') {
+            return document.getElementById(otherId).value.trim();
+        }
+        return sel.value;
+    }
+
+    // ==============================
+    // ADD ROW MODAL
+    // ==============================
+    function showAddModal() {
+        const customerName = document.getElementById('customerSelect').value;
+        if (!customerName || customerName === '__new_customer__') {
+            alert('Please select a customer first');
+            return;
+        }
+        document.getElementById('form_data_field_number').value = '';
+        document.getElementById('form_field_label').value = '';
+        document.getElementById('form_encapture_extraction_field_code').value = '';
+        document.getElementById('form_loan_originated').value = '';
+        document.getElementById('form_denied').value = '';
+        document.getElementById('form_withdrawn').value = '';
+        document.getElementById('form_file_closed_for_incompleteness').value = '';
+        document.getElementById('form_approved_not_accepted').value = '';
+        // Hide all Other inputs
+        ['form_loan_originated_other','form_denied_other','form_withdrawn_other','form_file_closed_other','form_approved_other']
+            .forEach(id => { const el = document.getElementById(id); if(el){ el.style.display='none'; el.value=''; } });
+        document.getElementById('addModal').style.display = 'block';
+    }
+
+    function closeAddModal() {
+        document.getElementById('addModal').style.display = 'none';
+    }
+
+    async function submitAddRow() {
+        const customerName = document.getElementById('customerSelect').value;
+        const rowData = {
+            customer_name: customerName,
+            data_field_number: document.getElementById('form_data_field_number').value,
+            field_label: document.getElementById('form_field_label').value,
+            encapture_extraction_field_code: document.getElementById('form_encapture_extraction_field_code').value,
+            loan_originated: resolveModalVal('form_loan_originated', 'form_loan_originated_other'),
+            denied: resolveModalVal('form_denied', 'form_denied_other'),
+            withdrawn: resolveModalVal('form_withdrawn', 'form_withdrawn_other'),
+            file_closed_for_incompleteness: resolveModalVal('form_file_closed_for_incompleteness', 'form_file_closed_other'),
+            approved_not_accepted: resolveModalVal('form_approved_not_accepted', 'form_approved_other')
+        };
+
+        try {
+            const res = await fetch('/api/add', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(rowData)
+            });
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+            if (result.success) {
+                closeAddModal();
+                loadData();
+            } else {
+                alert('Error: ' + (result.detail || result.message));
+            }
+        } catch (e) {
+            alert('Error adding row: ' + e.message);
+        }
+    }
+
+    // ==============================
+    // ADD COLUMN MODAL
+    // ==============================
+    function showColumnModal() {
+        document.getElementById('newColumnName').value = '';
+        document.getElementById('newColumnType').value = 'TEXT';
+        document.getElementById('columnModal').style.display = 'block';
+    }
+
+    function closeColumnModal() {
+        document.getElementById('columnModal').style.display = 'none';
+    }
+
+    async function submitAddColumn() {
+        const colName = document.getElementById('newColumnName').value.trim();
+        const colType = document.getElementById('newColumnType').value;
+        if (!colName) { alert('Column name required'); return; }
+
+        try {
+            const res = await fetch('/api/add-column', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ column_name: colName, column_type: colType })
+            });
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+            if (result.success) {
+                alert(result.message);
+                closeColumnModal();
+                loadData();
+            } else {
+                alert('Error: ' + (result.detail || result.message));
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    // ==============================
+    // DELETE COLUMN MODAL
+    // ==============================
+    async function showDeleteColumnModal() {
+        const customerName = document.getElementById('customerSelect').value;
+        if (!customerName || customerName === '__new_customer__') {
+            alert('Please select a customer first');
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/columns');
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const data = await res.json();
+
+            const protectedCols = ['id', 'customer_name', 'data_field_number', 'field_label',
+                                  'encapture_extraction_field_code', 'loan_originated', 'denied',
+                                  'withdrawn', 'file_closed_for_incompleteness', 'approved_not_accepted',
+                                  'comments', 'change_log', 'record_update_date'];
+
+            const sel = document.getElementById('deleteColumnSelect');
+            sel.innerHTML = '<option value="">-- Select Column --</option>';
+            data.columns.forEach(col => {
+                if (!protectedCols.includes(col.name)) {
+                    const opt = document.createElement('option');
+                    opt.value = col.name;
+                    opt.textContent = col.name;
+                    sel.appendChild(opt);
+                }
+            });
+            document.getElementById('deleteColumnModal').style.display = 'block';
+        } catch (e) {
+            alert('Error loading columns: ' + e.message);
+        }
+    }
+
+    function closeDeleteColumnModal() {
+        document.getElementById('deleteColumnModal').style.display = 'none';
+    }
+
+    async function submitDeleteColumn() {
+        const colName = document.getElementById('deleteColumnSelect').value;
+        if (!colName) { alert('Select a column'); return; }
+        if (!confirm(`Delete column "${colName}"?`)) return;
+
+        try {
+            const res = await fetch(`/api/delete-column/${colName}`, { method: 'DELETE' });
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+            if (result.success) {
+                alert(result.message);
+                closeDeleteColumnModal();
+                loadData();
+            } else {
+                alert('Error: ' + (result.detail || result.message));
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    // ==============================
+    // IMPORT EXCEL MODAL
+    // ==============================
+    function showImportModal() {
+        selectedImportFile = null;
+        document.getElementById('selectedFile').style.display = 'none';
+        document.getElementById('importStatus').style.display = 'none';
+        document.getElementById('importModal').style.display = 'block';
+    }
+
+    function closeImportModal() {
+        document.getElementById('importModal').style.display = 'none';
+    }
+
+    function setImportFile(file) {
+        if (!file) return;
+        selectedImportFile = file;
+        const el = document.getElementById('selectedFile');
+        el.textContent = `Selected: ${file.name}`;
+        el.style.display = 'block';
+    }
+
+    function showImportStatus(msg, type) {
+        const el = document.getElementById('importStatus');
+        el.textContent = msg; el.className = `import-status ${type}`; el.style.display = 'block';
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const dropArea = document.getElementById('dropArea');
+        ['dragenter','dragover'].forEach(e => dropArea.addEventListener(e, ev => { ev.preventDefault(); dropArea.classList.add('drag-over'); }));
+        ['dragleave','drop'].forEach(e => dropArea.addEventListener(e, ev => { ev.preventDefault(); dropArea.classList.remove('drag-over'); }));
+        dropArea.addEventListener('drop', ev => { const f = ev.dataTransfer.files[0]; if (f) setImportFile(f); });
+    });
+
+    async function submitImport() {
+        const customerName = document.getElementById('import_customer_name').value;
+        if (!customerName) { alert('Please select a target customer.'); return; }
+        if (!selectedImportFile) { alert('Please select an Excel file.'); return; }
+
+        const btn = document.getElementById('importSubmitBtn');
+        btn.disabled = true; btn.textContent = 'Importing...';
+
+        const formData = new FormData();
+        formData.append('file', selectedImportFile);
+
+        try {
+            const res = await fetch(`/api/import-excel?customer_name=${encodeURIComponent(customerName)}`, {
+                method: 'POST', body: formData
+            });
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+            if (result.success) {
+                let msg = result.message;
+                if (result.new_columns_added?.length) msg += `\nNew columns: ${result.new_columns_added.join(', ')}`;
+                showImportStatus(msg, 'success');
+                document.getElementById('customerSelect').value = customerName;
+                await loadData();
+            } else {
+                showImportStatus('Import failed: ' + (result.detail || result.message), 'error');
+            }
+        } catch (e) {
+            showImportStatus('Network error: ' + e.message, 'error');
+        } finally {
+            btn.disabled = false; btn.textContent = 'Import';
+        }
+    }
+
+    // ==============================
+    // EXPORT EXCEL
+    // ==============================
+    async function exportExcel() {
+        const customerName = document.getElementById('customerSelect').value;
+        const btn = document.querySelector('.btn-export');
+        btn.textContent = '⏳ Exporting...'; btn.disabled = true;
+        try {
+            let url = '/api/export-excel';
+            if (customerName && customerName !== '__new_customer__')
+                url += `?customer_name=${encodeURIComponent(customerName)}`;
+            const res = await fetch(url);
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            if (!res.ok) { const e = await res.json(); alert('Export failed: ' + (e.detail || 'Unknown error')); return; }
+            const blob = await res.blob();
+            const match = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/);
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = match ? match[1] : 'HMDA_export.xlsx';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        } catch (e) {
+            alert('Export error: ' + e.message);
+        } finally {
+            btn.textContent = '📤 Export Excel'; btn.disabled = false;
+        }
+    }
+
+    // ==============================
+    // ROW CRUD
+    // ==============================
+    async function duplicateRow(id, event) {
+        event.stopPropagation();
+        if (!confirm('Duplicate this row?')) return;
+        const res = await fetch(`/api/duplicate/${id}`, { method: 'POST', headers: {'Content-Type': 'application/json'} });
+        if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+        const result = await res.json();
+        if (result.success) { alert('Row duplicated!'); loadData(); }
+        else alert("Error: " + (result.detail || result.message));
+    }
+
+    function selectRow(id) {
+        // Edit button is always visible — no toggling needed
+    }
+
+    // ── Dropdown options per column ────────────────────────────────────────────
+    const SHARED_OPTS = [
+        '(do not include in comparison)',
+        '<blank>',
+        'Additional Information Letter',
+        'Adverse Action',
+        'Application',
+        'Application / Counter-Offer Letter',
+        'Application (application date)',
+        'Appraisal/AVM',
+        'Appraisal/AVM (if no document report Constant Value: "N/A")',
+        'Boarding Data',
+        'Closing Disclosure',
+        'Constant Value: "Conventional"',
+        'Constant Value: "Exempt"',
+        'Constant Value: "N/A"',
+        'Constant Value: "Not applicable"',
+        'Constant Value: "Preapproval was not requested"',
+        'Credit Memo',
+        'If no CREDMEM, Constant Value = "NA". Otherwise, use Credit Memo value.',
+        'Non-Originated Source Document',
+        'Note',
+        'Notice of Action Taken',
+        'TBD - Customer Researching'
+    ];
+
+    const COLUMN_DROPDOWNS = {
+        loan_originated:                [...SHARED_OPTS],
+        denied:                         [...SHARED_OPTS],
+        withdrawn:                      [...SHARED_OPTS],
+        file_closed_for_incompleteness: [...SHARED_OPTS],
+        approved_not_accepted:          [...SHARED_OPTS]
+    };
+
+    // Build the dropdown+other-input wrapper inside a td
+    function buildDropdownCell(td, field, currentVal) {
+        const opts = COLUMN_DROPDOWNS[field];
+        const isOtherVal = currentVal && !opts.includes(currentVal);
+
+        const wrapper = document.createElement('div');
+        wrapper.style.cssText = 'display:flex;flex-direction:column;gap:4px;';
+
+        const sel = document.createElement('select');
+        sel.dataset.field = field;
+        sel.style.cssText = 'width:100%;font-size:12px;padding:4px;border-radius:3px;border:1px solid #ccc;';
+
+        // Blank placeholder
+        const blank = document.createElement('option');
+        blank.value = ''; blank.textContent = '-- Select --';
+        sel.appendChild(blank);
+
+        opts.forEach(o => {
+            const opt = document.createElement('option');
+            opt.value = o; opt.textContent = o;
+            if (o === currentVal) opt.selected = true;
+            sel.appendChild(opt);
+        });
+
+        // "Other" option always at the bottom
+        const otherOpt = document.createElement('option');
+        otherOpt.value = '__other__';
+        otherOpt.textContent = '✏️ Other (type manually)';
+        if (isOtherVal) otherOpt.selected = true;
+        sel.appendChild(otherOpt);
+
+        // Text input — shown only when "Other" is selected
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.placeholder = 'Enter custom value…';
+        inp.style.cssText = 'width:100%;font-size:12px;padding:4px;border-radius:3px;border:1px dashed #f6c23e;box-sizing:border-box;background:#fffbef;display:none;';
+        if (isOtherVal) {
+            inp.value = currentVal;
+            inp.style.display = 'block';
+        }
+
+        sel.addEventListener('change', () => {
+            inp.style.display = sel.value === '__other__' ? 'block' : 'none';
+            if (sel.value === '__other__') inp.focus();
+        });
+
+        wrapper.appendChild(sel);
+        wrapper.appendChild(inp);
+        td.innerHTML = '';
+        td.appendChild(wrapper);
+    }
+
+    function enableEditing(id, event) {
+        event.stopPropagation();
+        const tr = document.getElementById(`row-${id}`);
+        tr.classList.add('editing');
+
+        tr.querySelectorAll('.editable').forEach(td => {
+            const field = td.dataset.field;
+            const currentVal = td.dataset.rawValue || td.innerText.trim();
+            originalData[field] = currentVal;
+
+            if (COLUMN_DROPDOWNS[field]) {
+                buildDropdownCell(td, field, currentVal);
+            } else if (field === 'comments') {
+                const ta = document.createElement('textarea');
+                ta.dataset.field = field;
+                ta.value = currentVal;
+                ta.style.cssText = 'width:100%;font-size:11px;min-height:50px;resize:vertical;box-sizing:border-box;';
+                td.innerHTML = '';
+                td.appendChild(ta);
+            } else {
+                const inp = document.createElement('input');
+                inp.type = 'text';
+                inp.dataset.field = field;
+                inp.value = currentVal;
+                inp.style.cssText = 'width:100%;font-size:12px;padding:4px;border-radius:3px;border:1px solid #ccc;box-sizing:border-box;';
+                td.innerHTML = '';
+                td.appendChild(inp);
+            }
+        });
+
+        document.getElementById(`edit-btn-${id}`).style.display = 'none';
+        document.getElementById(`save-btn-${id}`).style.display = 'inline-block';
+    }
+
+    async function saveRow(id, event) {
+        event.stopPropagation();
+        const tr = document.getElementById(`row-${id}`);
+        const updates = {};
+        let hasChanged = false;
+
+        tr.querySelectorAll('.editable').forEach(td => {
+            const field = td.dataset.field;
+            let val;
+
+            const sel = td.querySelector('select');
+            const ta  = td.querySelector('textarea');
+            const inp = td.querySelector('input[type="text"]');
+
+            if (sel) {
+                if (sel.value === '__other__') {
+                    // Use whatever the user typed in the text box
+                    val = inp ? inp.value.trim() : '';
+                } else {
+                    val = sel.value;
+                }
+            } else if (ta)  { val = ta.value; }
+            else if (inp)   { val = inp.value; }
+            else             { val = td.innerText.trim(); }
+
+            // Restore plain-text display
+            td.innerHTML = '';
+            td.textContent = val;
+            td.dataset.rawValue = val;
+
+            if (val !== originalData[field]) { updates[field] = val; hasChanged = true; }
+        });
+
+        if (hasChanged) {
+            const res = await fetch(`/api/update/${id}`, {
+                method: 'PUT', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(updates)
+            });
+            if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+            const result = await res.json();
+            if (result.success) {
+                const cc = document.getElementById(`comments-${id}`);
+                if (cc) cc.innerText = result.new_history;
+            }
+        }
+        tr.classList.remove('editing');
+        document.getElementById(`save-btn-${id}`).style.display = 'none';
+        document.getElementById(`edit-btn-${id}`).style.display = 'inline-block';
+    }
+
+    async function deleteRow(id, event) {
+        event.stopPropagation();
+        if (!confirm('Delete this record?')) return;
+        const res = await fetch(`/api/delete/${id}`, { method: 'DELETE' });
+        if (res.status === 401) { alert('Session expired.'); window.location.href = '/login'; return; }
+        loadData();
+    }
+
+    // ==============================
+    // SEARCH
+    // ==============================
+    function filterTable() {
+        const filter = document.getElementById('searchInput').value.toUpperCase();
+        for (const row of document.getElementById('tableBody').getElementsByTagName('tr')) {
+            row.style.display = row.innerText.toUpperCase().includes(filter) ? '' : 'none';
+        }
+    }
+
+    // ==============================
+    // INIT
+    // ==============================
+    window.onload = async () => {
+        const ok = await checkAuth();
+        if (ok) await fetchCustomers();
+    };
+</script>
+</body>
+</html>
